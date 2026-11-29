@@ -13,7 +13,11 @@ const LoginModal = () => {
   // Should try to show the login modal again if the user signed out
   useEffect(() => {
     if (!user) {
-      sessionStorage.removeItem("showedLogin");
+      try {
+        sessionStorage.removeItem("showedLogin");
+      } catch {
+        // Storage can be unavailable in privacy-restricted contexts.
+      }
     }
   }, [user]);
 

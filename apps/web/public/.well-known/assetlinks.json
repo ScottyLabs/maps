@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.scottylabs.cmumaps",
+      "sha256_cert_fingerprints": [
+        "B2:E3:F7:FD:48:C8:00:A8:D2:FA:E4:31:CB:B3:CF:5C:A6:6E:AF:BE:EF:77:AD:77:F3:54:99:31:DD:D3:C7:35"
+      ]
+    }
+  }
+]

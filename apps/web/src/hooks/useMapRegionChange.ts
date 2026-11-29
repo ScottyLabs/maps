@@ -20,6 +20,24 @@ import { isInPolygon } from "@/utils/geometry";
 import { useNavPaths } from "./useNavigationParams.ts";
 import { useUser } from "./useUser.ts";
 
+let loginShownWithoutStorage = false;
+
+function hasShownLogin() {
+  try {
+    return sessionStorage.getItem("showedLogin") === "true";
+  } catch {
+    return loginShownWithoutStorage;
+  }
+}
+
+function markLoginShown() {
+  try {
+    sessionStorage.setItem("showedLogin", "true");
+  } catch {
+    loginShownWithoutStorage = true;
+  }
+}
+
 const useMapRegionChange = (mapRef: RefObject<mapkit.Map | null>) => {
   // Query data
   const { data: buildings } = $api.useQuery("get", "/buildings");
@@ -134,11 +152,11 @@ const useMapRegionChange = (mapRef: RefObject<mapkit.Map | null>) => {
         // Show the login modal if the user is not signed in and we are showing a floor
         // Exception: we are allowed to show public building floors to all users
         const canSkipLogin =
-          sessionStorage.getItem("showedLogin") ||
+          hasShownLogin() ||
           user ||
           isPublicBuilding(newFocusedFloor?.buildingCode);
         if (!canSkipLogin) {
-          sessionStorage.setItem("showedLogin", "true");
+          markLoginShown();
           showLogin();
           return;
         }

@@ -1,9 +1,16 @@
 /** biome-ignore-all lint/nursery/noFloatingPromises: TODO: fix the floating promises */
 import { useQueryState } from "nuqs";
-import { useNavigate } from "react-router";
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import { $api } from "@/api/client";
-import { buildFloorCode, getFloorLevelFromRoomName } from "@/utils/floorUtils";
+import { buildFloorCode } from "@/utils/floorUtils";
+import {
+  destinationLocation,
+  getMapPathTarget,
+  getPathFromWaypointParam,
+  parseMapTarget,
+} from "@/utils/mapLink";
 
 interface Params {
   buildingCode?: string;
@@ -16,21 +23,29 @@ interface Params {
 }
 
 const useLocationParams = (): Params => {
-  const [dst, setDst] = useQueryState("dst");
-  const [src, setSrc] = useQueryState("src");
+  const [dst] = useQueryState("dst");
+  const { pathname: path } = useLocation();
 
-  const path = window.location.pathname;
   const pathParts = path.split("/");
   const [, rootSegment, secondarySegment] = pathParts;
-  const pathSuffix = pathParts.slice(1).join("/") || "";
-  const suffix: string = dst && dst !== pathSuffix ? dst : pathSuffix;
+  const pathSuffix = getMapPathTarget(path);
+  const suffix = dst || pathSuffix;
+  const target = parseMapTarget(suffix);
 
   const navigate = useNavigate();
 
   const { data: buildings } = $api.useQuery("get", "/buildings");
 
-  const [buildingCode, roomName] = suffix.split("-") || [];
-  const floor = getFloorLevelFromRoomName(roomName) || "";
+  const {
+    buildingCode,
+    roomName,
+    floor: inferredFloor,
+    explicitFloor,
+  } = target?.kind === "place" ? target : {};
+
+  const building = buildingCode ? buildings?.[buildingCode] : undefined;
+  const floor =
+    roomName && building?.floors.includes(roomName) ? roomName : inferredFloor;
 
   const floorCode = buildFloorCode(buildingCode, floor);
   const { data: rooms } = $api.useQuery(
@@ -39,14 +54,6 @@ const useLocationParams = (): Params => {
     { params: { path: { floorCode: floorCode ?? "" } } },
     { enabled: Boolean(floorCode) },
   );
-
-  const building = buildings && buildingCode && buildings[buildingCode];
-
-  if (suffix !== pathSuffix) {
-    navigate(`/${dst}`);
-    setSrc(src);
-    setDst(dst);
-  }
 
   if (suffix === "") {
     return {};
@@ -59,16 +66,8 @@ const useLocationParams = (): Params => {
     return {};
   }
 
-  if (suffix.includes(",")) {
-    const [latitude, longitude] = suffix.split(",").map(Number.parseFloat);
-    if (
-      !(latitude && longitude) ||
-      Number.isNaN(latitude) ||
-      Number.isNaN(longitude)
-    ) {
-      navigate("/");
-      return { error: "Invalid coordinate" };
-    }
+  if (target?.kind === "coordinate") {
+    const { latitude, longitude } = target;
     return { coordinate: { latitude, longitude }, isCardOpen: !dst };
   }
 
@@ -83,7 +82,8 @@ const useLocationParams = (): Params => {
     return {};
   }
 
-  if (!building) {
+  if (!(building && buildingCode)) {
+    if (dst) return { error: "Invalid destination" };
     navigate("/");
     toast.error("Invalid building code");
     return { error: "Invalid building code" };
@@ -93,13 +93,14 @@ const useLocationParams = (): Params => {
     return { buildingCode, isCardOpen: Boolean(buildingCode && !dst) };
   }
 
-  if (!floor || (building && !building.floors.includes(floor))) {
+  if (!floor || !building.floors.includes(floor)) {
+    if (dst) return { error: "Invalid destination floor" };
     navigate(`/${String(buildingCode)}`);
     toast.error("Invalid floor code");
     return { error: "Invalid floor level" };
   }
 
-  if (roomName === floor) {
+  if (explicitFloor || roomName === floor) {
     return { buildingCode, floor, isCardOpen: Boolean(buildingCode && !dst) };
   }
 
@@ -108,6 +109,7 @@ const useLocationParams = (): Params => {
   }
 
   if (!rooms[roomName]) {
+    if (dst) return { error: "Invalid destination room" };
     navigate(`/${String(buildingCode)}-${String(floor)}`);
     toast.error("Invalid room code");
     return { error: "Invalid room name" };
@@ -121,4 +123,21 @@ const useLocationParams = (): Params => {
   };
 };
 
-export { useLocationParams };
+function useDestinationPath() {
+  const [dst] = useQueryState("dst");
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const destination = dst && parseMapTarget(dst) ? dst : null;
+  useEffect(() => {
+    if (
+      destination &&
+      getPathFromWaypointParam(destination) !== getMapPathTarget(pathname)
+    ) {
+      navigate(destinationLocation(destination, window.location.search, hash), {
+        replace: true,
+      });
+    }
+  }, [destination, hash, navigate, pathname]);
+}
+
+export { useDestinationPath, useLocationParams };

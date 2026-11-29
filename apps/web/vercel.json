@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "routes": [
+    {
+      "src": "/\\.well-known/(apple-app-site-association|assetlinks\\.json)",
+      "headers": { "Content-Type": "application/json" },
+      "continue": true
+    },
+    { "handle": "filesystem" },
+    { "src": "/\\.well-known/.*", "status": 404 },
+    { "src": "/.*", "dest": "/index.html" }
+  ]
 }

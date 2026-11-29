@@ -1,0 +1,5 @@
+[build]
+buildCommand = "bun run --filter @cmumaps/web build"
+
+[deploy]
+startCommand = "bun apps/web/scripts/serve.ts"

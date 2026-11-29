@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["FZJR627CZ7.org.scottylabs.cmumaps"],
+        "components": [
+          { "/": "/.*", "exclude": true },
+          { "/": "/*/*", "exclude": true },
+          { "/": "/events", "exclude": true },
+          { "/": "/user", "exclude": true },
+          { "/": "/", "?": { "src": "?*", "dst": "?*" } },
+          { "/": "/", "?": { "floor": "?*-?*" } },
+          { "/": "/?*" }
+        ]
+      }
+    ]
+  }
+}
