@@ -1,10 +1,6 @@
 import type { StateCreator } from "zustand";
 
-export type MapViewMode =
-  | "standard"
-  | "hybrid"
-  | "satellite"
-  | "photorealistic3d";
+export type MapViewMode = "standard" | "hybrid" | "satellite";
 
 export interface MapCoordinate {
   latitude: number;
