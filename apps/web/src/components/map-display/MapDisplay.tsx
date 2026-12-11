@@ -1,6 +1,6 @@
 import { CAMERA_BOUNDARY, INITIAL_REGION } from "@cmumaps/ui";
 import type { MapInteractionEvent } from "mapkit-react";
-import { FeatureVisibility, Map as MapkitMap, MapType } from "mapkit-react";
+import { FeatureVisibility, Map as MapkitMap } from "mapkit-react";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { $api } from "@/api/client";
@@ -22,7 +22,6 @@ import { isInPolygon } from "@/utils/geometry";
 import { prefersReducedMotion } from "@/utils/prefersReducedMotion.ts";
 import { zoomOnObject, zoomOnPoint } from "@/utils/zoomUtils";
 import { NavLine } from "../nav/NavLine.tsx";
-import { GooglePhotorealisticMap } from "./GooglePhotorealisticMap.tsx";
 import { CoordinatePin } from "./coordinate-pin/CoordinatePin.tsx";
 import { MAPKIT_MAP_TYPE_BY_MODE } from "./mapViewModes.ts";
 
@@ -125,22 +124,12 @@ const MapDisplay = ({ mapRef }: Props) => {
     }
   };
 
-  useEffect(() => {
-    if (mapViewMode === "photorealistic3d") {
-      setMapController(null);
-    }
-  }, [mapViewMode, setMapController]);
-
   useEffect(
     () => () => {
       setMapController(null);
     },
     [setMapController],
   );
-
-  if (mapViewMode === "photorealistic3d") {
-    return <GooglePhotorealisticMap />;
-  }
 
   const handleClick = (e: MapInteractionEvent) => {
     if (!buildings) {
@@ -211,7 +200,7 @@ const MapDisplay = ({ mapRef }: Props) => {
       maxCameraDistance={1500}
       showsUserLocationControl={true}
       showsUserLocation={true}
-      mapType={MAPKIT_MAP_TYPE_BY_MODE[mapViewMode] ?? MapType.Standard}
+      mapType={MAPKIT_MAP_TYPE_BY_MODE[mapViewMode]}
       // paddingBottom={isMobile ? 72 : 0}
       paddingBottom={0}
       paddingLeft={4}
